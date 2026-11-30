@@ -1,0 +1,10 @@
+data/
+results/
+resources/
+.snakemake/
+.test/results/
+.test/.snakemake/
+.test/resources/
+.git/
+!.test/data/
+!.test/data/**

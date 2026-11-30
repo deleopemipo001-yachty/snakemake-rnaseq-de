@@ -1,0 +1,8 @@
+software-deployment-method: conda
+conda-prefix: /opt/conda-envs
+cores: 4
+resources: mem_mb=10000
+# The full dataset takes about 40 hours on a 4-core laptop. Code fixes to
+# reference checks or QC must not silently trigger realignment; explicitly use
+# `snakemake --forcerun <rules>` when a code change can alter results.
+rerun-triggers: [mtime, input, params]
