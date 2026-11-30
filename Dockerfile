@@ -8,18 +8,29 @@ LABEL org.opencontainers.image.source="https://github.com/deleopemipo001-yachty/
     org.opencontainers.image.licenses="MIT"
 
 ENV HOME=/tmp
-ENV PATH="/opt/conda/bin:${PATH}"
+ENV PATH="/opt/conda/envs/snakemake/bin:/opt/conda/bin:${PATH}"
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 WORKDIR /opt/workflow-source
 
-RUN conda config --set channel_priority strict && \
-    conda install --yes --name base \
+RUN conda create --yes --strict-channel-priority --name snakemake \
         --channel conda-forge \
         --channel bioconda \
-        python=3.11 \
+        python=3.14.10 \
         snakemake=9.27.1
+
+# Catch a base Conda downgrade before resolving any workflow environments.
+RUN set -euo pipefail; \
+    conda --version; \
+    snakemake --version; \
+    python --version; \
+    conda_version="$(conda --version | awk '{print $2}')"; \
+    oldest_version="$(printf '%s\n' 24.7.1 "${conda_version}" | sort -V | head -n 1)"; \
+    if [[ "${oldest_version}" != "24.7.1" ]]; then \
+        echo "ERROR: Conda 24.7.1 or later is required; found ${conda_version}." >&2; \
+        exit 1; \
+    fi
 
 COPY workflow/ workflow/
 COPY .test/config/ .test/config/
