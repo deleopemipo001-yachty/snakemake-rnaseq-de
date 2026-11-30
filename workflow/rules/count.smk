@@ -21,6 +21,29 @@ rule featurecounts:
         "-o {output.counts:q} {input.bams:q} > {log:q} 2>&1"
 
 
+# Count one BAM at a time for storage-limited cloud runs without DESeq2.
+rule featurecounts_sample:
+    input:
+        bam="results/bam/{sample}.bam",
+        gtf=gtf_path,
+    output:
+        counts="results/counts/per_sample/{sample}.txt",
+        summary="results/counts/per_sample/{sample}.txt.summary",
+    log:
+        "logs/featurecounts/per_sample/{sample}.log",
+    conda:
+        "../envs/subread.yaml"
+    threads: 4
+    resources:
+        mem_mb=9000,
+    params:
+        strandedness=require_featurecounts_strandedness,
+    shell:
+        "featureCounts -p --countReadPairs -t exon -g gene_id "
+        "-T {threads} -s {params.strandedness} -a {input.gtf:q} "
+        "-o {output.counts:q} {input.bam:q} > {log:q} 2>&1"
+
+
 # Convert featureCounts output into a gene-by-sample matrix for downstream analysis.
 rule counts_matrix:
     input:
