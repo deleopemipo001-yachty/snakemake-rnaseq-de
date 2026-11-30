@@ -94,6 +94,8 @@ rule multiqc:
     shell:
         "tmpdir=$(mktemp -d results/multiqc/.multiqc.XXXXXX); "
         "trap 'rm -rf \"$tmpdir\"' EXIT; "
-        'multiqc --replace-names {input.name_map:q} --outdir "$tmpdir" '
+        'mkdir -p "$tmpdir/matplotlib" "$tmpdir/cache"; '
+        'export MPLCONFIGDIR="$tmpdir/matplotlib" XDG_CACHE_HOME="$tmpdir/cache"; '
+        'multiqc --no-version-check --replace-names {input.name_map:q} --outdir "$tmpdir" '
         "--filename multiqc_report.html {input.reports:q} > {log:q} 2>&1 && "
         'mv "$tmpdir/multiqc_report.html" {output.report:q}'

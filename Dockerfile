@@ -8,6 +8,8 @@ LABEL org.opencontainers.image.source="https://github.com/deleopemipo001-yachty/
     org.opencontainers.image.licenses="MIT"
 
 ENV HOME=/tmp
+ENV USER=snakemake
+ENV LOGNAME=snakemake
 ENV XDG_CACHE_HOME=/tmp/.cache-snakemake-user
 ENV PATH="/opt/conda/envs/snakemake/bin:/opt/conda/bin:${PATH}"
 

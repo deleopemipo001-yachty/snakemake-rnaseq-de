@@ -115,6 +115,18 @@ jobs:
           awk -F '\t' 'NR == 1 { next } { rows++; if ($NF != "PASS") failed = 1 } END { if (rows != 4 || failed) exit 1 }' \
             .test/results/validation/expected_de.tsv
 
+      - name: Show workflow logs on failure
+        if: failure()
+        run: |
+          if [[ -d .test/logs ]]; then
+            while IFS= read -r -d '' logfile; do
+              printf '\n--- %s (last 60 lines) ---\n' "$logfile"
+              tail -n 60 "$logfile"
+            done < <(find .test/logs -type f -name '*.log' -print0)
+          else
+            echo "No .test/logs directory exists."
+          fi
+
   apptainer-test:
     needs: build
     runs-on: ubuntu-24.04
@@ -142,3 +154,15 @@ jobs:
           cat .test/results/validation/expected_de.tsv
           awk -F '\t' 'NR == 1 { next } { rows++; if ($NF != "PASS") failed = 1 } END { if (rows != 4 || failed) exit 1 }' \
             .test/results/validation/expected_de.tsv
+
+      - name: Show workflow logs on failure
+        if: failure()
+        run: |
+          if [[ -d .test/logs ]]; then
+            while IFS= read -r -d '' logfile; do
+              printf '\n--- %s (last 60 lines) ---\n' "$logfile"
+              tail -n 60 "$logfile"
+            done < <(find .test/logs -type f -name '*.log' -print0)
+          else
+            echo "No .test/logs directory exists."
+          fi
