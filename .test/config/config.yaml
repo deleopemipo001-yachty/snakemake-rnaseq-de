@@ -9,16 +9,20 @@ ref:
   hisat2_index_prefix: "local/genome"
   gtf_url: "https://ftp.ensembl.org/pub/release-116/gtf/homo_sapiens/Homo_sapiens.GRCh38.116.gtf.gz"
   ensembl_release: 116
-  fasta: "data/test_reference.fa"
-  gtf: "data/test_annotation.gtf"
+  expected_chromosomes:
+    - "11_59800000_61000000"
+    - "19_50400000_51100000"
+    - "17_48700000_49250000"
+  fasta: "ref/real_windows.fa"
+  gtf: "ref/real_windows.gtf.gz"
 
 featurecounts:
   strandedness: 0 # test only
 
 de:
-  counts: "data/sim_counts_matrix.tsv"
-  samples: "data/sim_samples.tsv"
-  gene_annotation: "data/sim_gene_annotation.tsv"
+  counts: "results/counts/counts_matrix.tsv"
+  samples: "config/samples.tsv"
+  gene_annotation: "results/deseq2/gene_annotation.tsv"
   patient_column: "patient"
   condition_column: "condition"
   reference: "normal"
@@ -33,6 +37,17 @@ enrichment:
   min_size: 1
   max_size: 500
 
+validation:
+  expected_de:
+    - gene_name: KLK6
+      direction: up
+    - gene_name: TCN1
+      direction: up
+    - gene_name: MS4A12
+      direction: down
+    - gene_name: B4GALNT2
+      direction: down
+
 # Tiny local fixtures for the preprint reproduction branch.
 preprint:
   fpkm: "data/preprint_fpkm.tsv" # Synthetic tab-separated expression matrix.
@@ -45,7 +60,7 @@ preprint:
   min_mean_log2: 0 # Keep genes in this small fixture.
   padj: 0.05 # Fixture significance threshold.
   lfc: 0.1 # Fixture fold-change threshold.
-  expected_genes: 4 # Expected retained fixture genes.
-  expected_degs: 3 # Observed in the four-gene fixture.
-  expected_up: 2 # Observed in the four-gene fixture.
-  expected_down: 1 # Observed in the four-gene fixture.
+  expected_genes: 150 # Number of genes in the generated mini-reference fixture.
+  expected_degs: 4 # Expected marker-gene DEGs in the generated fixture.
+  expected_up: 2 # Expected up-regulated marker genes.
+  expected_down: 2 # Expected down-regulated marker genes.

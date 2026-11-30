@@ -18,3 +18,4 @@ workflow/notebooks/.ipynb_checkpoints/**
 **/.RData
 **/Rplots.pdf
 .test/resources/
+.test/ref/real_windows.gtf

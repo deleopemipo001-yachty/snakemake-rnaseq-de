@@ -12,10 +12,10 @@ properties:
     enum: [tumor, normal]
   run:
     type: string
-    minLength: 1
+    minLength: 0
   fq1:
     type: string
   fq2:
     type: string
-required: [sample, patient, condition, run]
+required: [sample, patient, condition]
 additionalProperties: false

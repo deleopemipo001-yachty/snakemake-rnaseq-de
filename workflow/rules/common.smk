@@ -5,13 +5,13 @@ from snakemake.utils import validate
 # Validate settings and metadata before any workflow rules are scheduled.
 validate(config, "../schemas/config.schema.yaml")
 samples = pd.read_csv(config["sample_sheet"], sep="\t", dtype=str)
-for column in ["fq1", "fq2"]:
+for column in ["fq1", "fq2", "run"]:
     if column not in samples.columns:
         samples[column] = ""
     samples[column] = samples[column].fillna("").str.strip()
 validate(samples, "../schemas/samples.schema.yaml")
 de_samples = pd.read_csv(config["de"]["samples"], sep="\t", dtype=str)
-for column in ["fq1", "fq2"]:
+for column in ["fq1", "fq2", "run"]:
     if column not in de_samples.columns:
         de_samples[column] = ""
     de_samples[column] = de_samples[column].fillna("").str.strip()
@@ -23,8 +23,18 @@ if partial_fastq_paths.any():
         "Each sample must provide both fq1 and fq2 paths, or leave both empty "
         f"to download reads from its SRA run accession. Invalid samples: {invalid_samples}"
     )
+missing_read_sources = (
+    samples["fq1"].eq("") & samples["fq2"].eq("") & samples["run"].eq("")
+)
+if missing_read_sources.any():
+    invalid_samples = ", ".join(samples.loc[missing_read_sources, "sample"])
+    raise WorkflowError(
+        "Each sample must provide paired fq1/fq2 paths or an SRA run accession. "
+        f"No read source was provided for: {invalid_samples}"
+    )
 samples = samples.set_index("sample", drop=False).sort_index()
 sra_runs = sorted(samples.loc[samples["fq1"].eq(""), "run"].unique())
+sra_runs = [run for run in sra_runs if run]
 
 
 def sample_fastq(sample, read):

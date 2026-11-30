@@ -9,7 +9,32 @@ if ref_config["mode"] == "download":
         f"Homo_sapiens.GRCh38.{ref_config['ensembl_release']}.gtf.gz",
     )
 else:
-    gtf_path = ref_config["gtf"]
+    gtf_source_path = ref_config["gtf"]
+    local_gtf_decompressed_path = "results/reference/local.gtf"
+    gtf_path = (
+        local_gtf_decompressed_path
+        if gtf_source_path.endswith(".gz")
+        else gtf_source_path
+    )
+
+
+if ref_config["mode"] == "local":
+
+    # Decompress compressed local annotations for tools that expect plain GTF.
+    rule decompress_local_gtf:
+        input:
+            gtf_source_path,
+        output:
+            temp(local_gtf_decompressed_path),
+        log:
+            "logs/reference/decompress_gtf.log",
+        conda:
+            "../envs/hisat2.yaml"
+        threads: 1
+        resources:
+            mem_mb=1000,
+        script:
+            "../scripts/decompress_gtf.py"
 
 
 if ref_config["mode"] == "download":

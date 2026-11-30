@@ -1,0 +1,7 @@
+sample	bam_path	region_record_count	candidate_pair_count	final_pair_count	first_read_name
+RC3_N	/home/opemipo--walexis/projects/snakemake-rnaseq-de/results/bam/RC3_N.bam	167093	83597	24989	@SRR10733636.7963020
+RC3_T	/home/opemipo--walexis/projects/snakemake-rnaseq-de/results/bam/RC3_T.bam	270625	135370	24769	@SRR10733637.21631099
+RC4_N	/home/opemipo--walexis/projects/snakemake-rnaseq-de/results/bam/RC4_N.bam	167025	83597	24491	@SRR10733638.8100254
+RC4_T	/home/opemipo--walexis/projects/snakemake-rnaseq-de/results/bam/RC4_T.bam	155747	78039	24959	@SRR10733639.5722741
+RC6_N	/home/opemipo--walexis/projects/snakemake-rnaseq-de/results/bam/RC6_N.bam	195249	97671	24776	@SRR10733642.24890749
+RC6_T	/home/opemipo--walexis/projects/snakemake-rnaseq-de/results/bam/RC6_T.bam	203317	101810	24465	@SRR10733643.39274810

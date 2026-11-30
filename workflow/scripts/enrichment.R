@@ -138,17 +138,15 @@ run_one <- function(collection, direction) {
     maximum_set_size
   )
 
+  tested_terms$significant <- !is.na(tested_terms$p.adjust) &
+    tested_terms$p.adjust < padj_threshold
   significant_results <- empty_table()
   if (nrow(tested_terms) > 0) {
-    tested_terms$significant <- !is.na(tested_terms$p.adjust) & tested_terms$p.adjust < padj_threshold
     significant_results <- tested_terms[
       tested_terms$significant,
       c("ID", "Description", "Long_description", "GeneRatio", "BgRatio", "pvalue", "p.adjust", "geneID", "Count", "significant"),
       drop = FALSE
     ]
-    tested_terms$significant <- !is.na(tested_terms$p.adjust) & tested_terms$p.adjust < padj_threshold
-  } else {
-    tested_terms$significant <- logical()
   }
 
   table_path <- snakemake@output[[paste0(collection, "_", direction)]]

@@ -47,7 +47,12 @@ common_ids <- intersect(as.character(full_all$gene_id), as.character(sensitivity
 full_common <- full_all[match(common_ids, full_all$gene_id), , drop = FALSE]
 sensitivity_common <- sensitivity_all[match(common_ids, sensitivity_all$gene_id), , drop = FALSE]
 complete <- is.finite(full_common$log2FoldChange) & is.finite(sensitivity_common$log2FoldChange)
-pearson <- if (sum(complete) < 2) {
+insufficient_overlap <- sum(complete) < 3L
+overlap_note <- sprintf(
+  "Fewer than 3 genes have complete fold-change pairs; correlations are NA (complete pairs=%d).",
+  sum(complete)
+)
+pearson <- if (insufficient_overlap) {
   NA_real_
 } else {
   stats::cor(
@@ -56,7 +61,7 @@ pearson <- if (sum(complete) < 2) {
     method = "pearson"
   )
 }
-spearman <- if (sum(complete) < 2) {
+spearman <- if (insufficient_overlap) {
   NA_real_
 } else {
   stats::cor(
@@ -77,6 +82,7 @@ comparison <- data.frame(
   genes_correlated = sum(complete),
   stringsAsFactors = FALSE
 )
+if (insufficient_overlap) comparison$note <- overlap_note
 comparison_path <- snakemake@output[["comparison"]]
 dir.create(dirname(comparison_path), recursive = TRUE, showWarnings = FALSE)
 write.table(comparison, comparison_path, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
@@ -104,20 +110,29 @@ plot_data <- data.frame(
 )
 plot_data <- plot_data[complete, , drop = FALSE]
 excluded <- paste(snakemake@params[["excluded_patients"]], collapse = ", ")
-plot <- ggplot2::ggplot(
-  plot_data,
-  ggplot2::aes(x = full_log2FoldChange, y = sensitivity_log2FoldChange, colour = status)
-) +
-  ggplot2::geom_hline(yintercept = 0, colour = "grey80") +
-  ggplot2::geom_vline(xintercept = 0, colour = "grey80") +
-  ggplot2::geom_point(alpha = 0.7, size = 1.5) +
-  ggplot2::labs(
-    title = paste("DE sensitivity excluding", excluded),
-    x = "Full analysis log2FoldChange",
-    y = "Sensitivity analysis log2FoldChange",
-    colour = "DEG status"
+if (insufficient_overlap) {
+  plot <- ggplot2::ggplot() +
+    ggplot2::annotate("text", x = 0, y = 0, label = overlap_note, size = 4) +
+    ggplot2::xlim(-1, 1) +
+    ggplot2::ylim(-1, 1) +
+    ggplot2::labs(title = paste("DE sensitivity excluding", excluded)) +
+    ggplot2::theme_void()
+} else {
+  plot <- ggplot2::ggplot(
+    plot_data,
+    ggplot2::aes(x = full_log2FoldChange, y = sensitivity_log2FoldChange, colour = status)
   ) +
-  ggplot2::theme_bw()
+    ggplot2::geom_hline(yintercept = 0, colour = "grey80") +
+    ggplot2::geom_vline(xintercept = 0, colour = "grey80") +
+    ggplot2::geom_point(alpha = 0.7, size = 1.5) +
+    ggplot2::labs(
+      title = paste("DE sensitivity excluding", excluded),
+      x = "Full analysis log2FoldChange",
+      y = "Sensitivity analysis log2FoldChange",
+      colour = "DEG status"
+    ) +
+    ggplot2::theme_bw()
+}
 
 png_path <- snakemake@output[["plot_png"]]
 pdf_path <- snakemake@output[["plot_pdf"]]

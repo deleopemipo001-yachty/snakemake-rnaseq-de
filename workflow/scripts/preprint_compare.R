@@ -11,6 +11,17 @@ preprint_index <- match(shared, p$ens)
 deseq_index <- match(shared, d$ens)
 pfc <- as.numeric(p$logFC[preprint_index])
 dfc <- as.numeric(d$log2FoldChange[deseq_index])
+complete_pairs <- is.finite(pfc) & is.finite(dfc)
+complete_pair_count <- sum(complete_pairs)
+insufficient_overlap <- complete_pair_count < 3L
+overlap_note <- sprintf(
+  paste0(
+    "Fewer than 3 shared genes have finite fold-change pairs; correlations are NA ",
+    "(shared genes=%d, complete pairs=%d)."
+  ),
+  length(shared),
+  complete_pair_count
+)
 pdeg <- pd$ens; ddeg <- dd$ens
 if (!"gene_id" %in% names(annotation)) stop("Gene annotation table must contain gene_id.", call.=FALSE)
 annotation_ids <- unique(clean(annotation$gene_id))
@@ -64,12 +75,35 @@ calc <- function(universe) { a <- intersect(pdeg,universe); b <- intersect(ddeg,
 full <- calc(allids)
 preprint_universe <- intersect(unique(p$ens), unique(d$ens))
 in12 <- calc(preprint_universe)
-if(length(shared)>1) { x <- pfc; y <- dfc; pear <- suppressWarnings(cor(x,y,use="complete.obs",method="pearson")); spear <- suppressWarnings(cor(x,y,use="complete.obs",method="spearman")); common_deg <- intersect(intersect(pdeg,ddeg),shared); agree <- if(length(common_deg))mean(sign(p$logFC[match(common_deg,p$ens)])==sign(d$log2FoldChange[match(common_deg,d$ens)])) else NA; full[c("direction_agreement","pearson","spearman")] <- c(agree,pear,spear); in12[c("direction_agreement","pearson","spearman")] <- c(agree,pear,spear) }
+if (!insufficient_overlap) {
+  x <- pfc[complete_pairs]
+  y <- dfc[complete_pairs]
+  pear <- suppressWarnings(cor(x, y, method = "pearson"))
+  spear <- suppressWarnings(cor(x, y, method = "spearman"))
+  common_deg <- intersect(intersect(pdeg, ddeg), shared)
+  agree <- if (length(common_deg)) {
+    mean(sign(p$logFC[match(common_deg, p$ens)]) ==
+      sign(d$log2FoldChange[match(common_deg, d$ens)]))
+  } else {
+    NA_real_
+  }
+  full[c("direction_agreement", "pearson", "spearman")] <- c(agree, pear, spear)
+  in12[c("direction_agreement", "pearson", "spearman")] <- c(agree, pear, spear)
+}
 sumtab <- data.frame(universe=c("all_union","preprint_filtered_universe"),rbind(full,in12),matched=length(shared),unmatched_preprint=length(setdiff(p$ens,d$ens)),unmatched_deseq2=length(setdiff(d$ens,p$ens)),check.names=FALSE)
+if (insufficient_overlap) sumtab$note <- overlap_note
 write.table(sumtab,snakemake@output[["summary"]],sep="\t",quote=FALSE,row.names=FALSE,na="NA")
 plotdata <- data.frame(limma=pfc,deseq=dfc,status=ifelse(shared%in%intersect(pdeg,ddeg),"both",ifelse(shared%in%pdeg,"preprint",ifelse(shared%in%ddeg,"DESeq2","neither"))))
-r <- suppressWarnings(cor(plotdata$limma,plotdata$deseq,use="complete.obs"))
-sc <- ggplot(plotdata,aes(limma,deseq,colour=status))+geom_point(alpha=.7)+geom_abline(slope=1,intercept=0,linetype=2)+labs(x="limma logFC",y="DESeq2 unshrunken log2FC",subtitle=paste("Pearson r =",signif(r,3)))+theme_bw()
+if (insufficient_overlap) {
+  sc <- ggplot() +
+    annotate("text", x = 0, y = 0, label = overlap_note, size = 4) +
+    xlim(-1, 1) + ylim(-1, 1) +
+    labs(title = "Preprint versus DESeq2 log2 fold changes") +
+    theme_void()
+} else {
+  r <- suppressWarnings(cor(pfc[complete_pairs], dfc[complete_pairs], method = "pearson"))
+  sc <- ggplot(plotdata,aes(limma,deseq,colour=status))+geom_point(alpha=.7)+geom_abline(slope=1,intercept=0,linetype=2)+labs(x="limma logFC",y="DESeq2 unshrunken log2FC",subtitle=paste("Pearson r =",signif(r,3)))+theme_bw()
+}
 venn_circle <- function(center_x, center_y = 0, radius = 1, npoints = 200L) {
   if (length(npoints) != 1L || is.na(npoints) || npoints < 4L) {
     stop("npoints must be one integer of at least 4.", call. = FALSE)
@@ -86,15 +120,23 @@ deseq_circle <- venn_circle(center_x = 1, radius = 1, npoints = 200L)
 preprint_only <- length(setdiff(pdeg, ddeg))
 shared_degs <- length(intersect(pdeg, ddeg))
 deseq_only <- length(setdiff(ddeg, pdeg))
-ven <- ggplot() +
-  geom_path(data = preprint_circle, aes(x, y), colour = "#4477AA", linewidth = 1.2) +
-  geom_path(data = deseq_circle, aes(x, y), colour = "#CC6677", linewidth = 1.2) +
-  annotate("text", x = -0.48, y = 0, label = preprint_only, size = 6) +
-  annotate("text", x = 0.5, y = 0, label = shared_degs, size = 6) +
-  annotate("text", x = 1.48, y = 0, label = deseq_only, size = 6) +
-  annotate("text", x = -0.55, y = 1.12, label = "Preprint DEGs", colour = "#4477AA") +
-  annotate("text", x = 1.55, y = 1.12, label = "DESeq2 DEGs", colour = "#CC6677") +
-  coord_equal(xlim = c(-1.2, 2.2), ylim = c(-1.2, 1.45), clip = "off") +
-  theme_void()
+if (insufficient_overlap) {
+  ven <- ggplot() +
+    annotate("text", x = 0, y = 0, label = overlap_note, size = 4) +
+    xlim(-1, 1) + ylim(-1, 1) +
+    labs(title = "Preprint versus DESeq2 DEG overlap") +
+    theme_void()
+} else {
+  ven <- ggplot() +
+    geom_path(data = preprint_circle, aes(x, y), colour = "#4477AA", linewidth = 1.2) +
+    geom_path(data = deseq_circle, aes(x, y), colour = "#CC6677", linewidth = 1.2) +
+    annotate("text", x = -0.48, y = 0, label = preprint_only, size = 6) +
+    annotate("text", x = 0.5, y = 0, label = shared_degs, size = 6) +
+    annotate("text", x = 1.48, y = 0, label = deseq_only, size = 6) +
+    annotate("text", x = -0.55, y = 1.12, label = "Preprint DEGs", colour = "#4477AA") +
+    annotate("text", x = 1.55, y = 1.12, label = "DESeq2 DEGs", colour = "#CC6677") +
+    coord_equal(xlim = c(-1.2, 2.2), ylim = c(-1.2, 1.45), clip = "off") +
+    theme_void()
+}
 for (ext in c("png","pdf")) { ggsave(snakemake@output[[paste0("scatter_",ext)]],sc,width=7,height=6,dpi=300); ggsave(snakemake@output[[paste0("venn_",ext)]],ven,width=7,height=6,dpi=300) }
 writeLines(capture.output(sessionInfo()),file.path(dirname(snakemake@output[["summary"]]),"compare_session_info.txt"))

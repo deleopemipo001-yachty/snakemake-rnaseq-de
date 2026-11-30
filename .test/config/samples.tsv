@@ -1,3 +1,7 @@
-sample	patient	condition	run	fq1	fq2
-test_T	test	tumor	SRR10733633	data/SRR10733633_1.fastq.gz	data/SRR10733633_2.fastq.gz
-test_N	test	normal	SRR10733632	data/SRR10733632_1.fastq.gz	data/SRR10733632_2.fastq.gz
+sample	patient	condition	fq1	fq2
+RC3_N	RC3	normal	data/real/RC3_N_R1.fastq.gz	data/real/RC3_N_R2.fastq.gz
+RC3_T	RC3	tumor	data/real/RC3_T_R1.fastq.gz	data/real/RC3_T_R2.fastq.gz
+RC4_N	RC4	normal	data/real/RC4_N_R1.fastq.gz	data/real/RC4_N_R2.fastq.gz
+RC4_T	RC4	tumor	data/real/RC4_T_R1.fastq.gz	data/real/RC4_T_R2.fastq.gz
+RC6_N	RC6	normal	data/real/RC6_N_R1.fastq.gz	data/real/RC6_N_R2.fastq.gz
+RC6_T	RC6	tumor	data/real/RC6_T_R1.fastq.gz	data/real/RC6_T_R2.fastq.gz

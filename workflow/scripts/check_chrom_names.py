@@ -29,22 +29,27 @@ with open_gtf(snakemake.input.gtf, "rt") as gtf_file:
         if line and not line.startswith("#"):
             gtf_names.add(line.split("\t", 1)[0])
 
-expected = [str(number) for number in range(1, 23)] + ["X", "Y"]
+expected = snakemake.config["ref"]["expected_chromosomes"]
+canonical_chromosomes = {str(number) for number in range(1, 23)} | {"X", "Y"}
 errors = []
 for chromosome in expected:
-    aliases = (chromosome, f"chr{chromosome}")
-    if not any(name in index_names for name in aliases):
+    aliases = (
+        (chromosome, f"chr{chromosome}")
+        if chromosome in canonical_chromosomes
+        else (chromosome,)
+    )
+    index_match = index_names.intersection(aliases)
+    gtf_match = gtf_names.intersection(aliases)
+    if not index_match:
         errors.append(f"{chromosome} missing from HISAT2 index")
-    if not any(name in gtf_names for name in aliases):
+    if not gtf_match:
         errors.append(f"{chromosome} missing from GTF")
-    if not index_names.intersection(gtf_names).intersection(aliases):
+    if not index_match.intersection(gtf_match):
         errors.append(
             f"{chromosome} has different chromosome names between index and GTF"
         )
 
-missing_gtf = (
-    sorted(gtf_names - index_names) if snakemake.params.mode == "local" else []
-)
+missing_gtf = sorted(gtf_names - index_names)
 if missing_gtf:
     errors.append(
         "GTF chromosomes missing from local HISAT2 index: " + ", ".join(missing_gtf)
@@ -64,6 +69,6 @@ report = [
 ]
 Path(snakemake.output[0]).write_text("\n".join(report) + "\n")
 log_path.write_text(
-    f"Chromosome names agree for chromosomes 1-22, X, and Y. "
-    f"Mode: {snakemake.params.mode}.\n"
+    "Expected chromosomes are present in the index and GTF, and every GTF "
+    f"seqname exists in the index. Mode: {snakemake.params.mode}.\n"
 )

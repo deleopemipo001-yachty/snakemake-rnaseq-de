@@ -21,6 +21,8 @@ if sensitivity_excluded_patients:
         f"results/figures/sensitivity_lfc_{sensitivity_label}.{extension}"
         for extension in ["png", "pdf"]
     ]
+expected_de = config.get("validation", {}).get("expected_de", [])
+validation_targets = ["results/validation/expected_de.tsv"] if expected_de else []
 
 ora_functions_path = f"{workflow.basedir}/scripts/ora_functions.R"
 
@@ -76,3 +78,4 @@ rule all:
         "results/enrichment/versions.txt",
         "results/enrichment/session_info.txt",
         sensitivity_targets,
+        validation_targets,

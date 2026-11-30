@@ -31,6 +31,13 @@ properties:
       ensembl_release:
         type: integer
         minimum: 1
+      expected_chromosomes:
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+        uniqueItems: true
       fasta:
         type: string
         minLength: 1
@@ -43,6 +50,7 @@ properties:
       - hisat2_index_prefix
       - gtf_url
       - ensembl_release
+      - expected_chromosomes
     additionalProperties: false
     allOf:
       - if:
@@ -175,6 +183,20 @@ properties:
         expected_up,
         expected_down,
       ]
+    additionalProperties: false
+  validation:
+    type: object
+    properties:
+      expected_de:
+        type: array
+        items:
+          type: object
+          properties:
+            gene_name: { type: string, minLength: 1 }
+            direction: { type: string, enum: [up, down] }
+          required: [gene_name, direction]
+          additionalProperties: false
+    required: [expected_de]
     additionalProperties: false
 required: [sample_sheet, fastp, ref, featurecounts, de, enrichment, preprint]
 additionalProperties: false

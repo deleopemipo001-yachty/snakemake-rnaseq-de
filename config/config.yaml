@@ -10,6 +10,33 @@ ref:
   hisat2_index_prefix: "grch38/genome"
   gtf_url: "https://ftp.ensembl.org/pub/release-116/gtf/homo_sapiens/Homo_sapiens.GRCh38.116.gtf.gz"
   ensembl_release: 116
+  expected_chromosomes:
+    [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "X",
+      "Y",
+    ]
 
 featurecounts:
   strandedness: 0 # Confirmed unstranded from RC1_T (SRR10733633): -s0 69.19%, -s1 43.70%, -s2 43.64%
@@ -31,6 +58,10 @@ enrichment:
   padj: 0.05
   min_size: 10
   max_size: 500
+
+# Expected gene directions checked by the real mini test; keep empty for production.
+validation:
+  expected_de: [] # Populate only for a test dataset; gene_name and direction pairs.
 
 # Reproduce and compare the GEO preprint analysis; input files are supplied locally.
 preprint:

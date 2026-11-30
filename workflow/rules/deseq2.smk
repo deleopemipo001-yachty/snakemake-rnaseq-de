@@ -140,3 +140,27 @@ rule de_figures:
         lfc=config["de"]["lfc"],
     script:
         "../scripts/de_figures.R"
+
+
+# Check configured marker genes against unshrunken DESeq2 fold changes.
+if expected_de:
+
+    rule validate_expected_de:
+        input:
+            "results/deseq2/all_genes.tsv",
+        output:
+            "results/validation/expected_de.tsv",
+            session_info="results/validation/session_info.txt",
+        log:
+            "logs/validation/expected_de.log",
+        conda:
+            "../envs/deseq2.yaml"
+        threads: 1
+        resources:
+            mem_mb=1000,
+        params:
+            expected_gene_names=[entry["gene_name"] for entry in expected_de],
+            expected_directions=[entry["direction"] for entry in expected_de],
+            padj=config["de"]["padj"],
+        script:
+            "../scripts/validate_expected_de.R"

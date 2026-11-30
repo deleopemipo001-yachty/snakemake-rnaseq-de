@@ -199,6 +199,11 @@ if ("dds" %in% names(output_paths)) {
   saveRDS(dds, output_paths[["dds"]])
 }
 if ("vst" %in% names(output_paths)) {
-  saveRDS(vst(dds, blind = FALSE), output_paths[["vst"]])
+  vst_object <- if (nrow(dds) < 1000L) {
+    varianceStabilizingTransformation(dds, blind = FALSE)
+  } else {
+    vst(dds, blind = FALSE)
+  }
+  saveRDS(vst_object, output_paths[["vst"]])
 }
 writeLines(capture.output(sessionInfo()), output_paths[["session_info"]])

@@ -47,6 +47,7 @@ or more than 10000 mem_mb for any rule.
     resume (-C -) so an interrupted download continues instead of restarting. .test/ must never
     download the real reference; it uses a tiny local reference instead.
 15. After editing any YAML file (config, schema, envs, CI), format it with Prettier 3.8.4 (conda run -n prettier npx --yes prettier@3.8.4 --write <file>) before finishing.
+16. Code changes do not trigger reruns. Whenever you change a script or rule that can alter results, tell me exactly which rules to rerun with `snakemake --forcerun <rules>`, and why. If a change cannot alter real-data results (e.g. it only affects `.test` or local-FASTQ mode), say so explicitly. All workflow profiles, including profiles added later, must use `rerun-triggers: [mtime, input, params]`.
     
 ## Confirmed scientific decisions (do not change without being told)
 - Library strandedness: 0 (unstranded), measured on RC1_T and RC1_N.
