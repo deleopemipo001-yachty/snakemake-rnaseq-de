@@ -190,20 +190,23 @@ jobs:
           IMAGE: ${{ env.IMAGE_NAME }}:${{ needs.build.outputs.sha_tag }}
         run: docker pull "$IMAGE"
 
-      - name: Point the devcontainer build at the fresh image
+      - name: Tag the fresh image for the devcontainer config
         env:
-          IMAGE: ${{ env.IMAGE_NAME }}:${{ needs.build.outputs.sha_tag }}
-        run: jq --arg image "$IMAGE" '.image = $image' .devcontainer/devcontainer.json > .devcontainer/devcontainer.ci.json
+          SOURCE_IMAGE: ${{ env.IMAGE_NAME }}:${{ needs.build.outputs.sha_tag }}
+          DEV_IMAGE: ${{ env.IMAGE_NAME }}:dev
+        run: docker tag "$SOURCE_IMAGE" "$DEV_IMAGE"
 
       - name: Build and test the dev container as ubuntu
         uses: devcontainers/ci@v0.3
         with:
-          configFile: .devcontainer/devcontainer.ci.json
+          configFile: .devcontainer/devcontainer.json
           imageName: ${{ env.IMAGE_NAME }}-devcontainer
           imageTag: ${{ needs.build.outputs.sha_tag }}
+          cacheFrom: ${{ env.IMAGE_NAME }}:dev
           push: never
           runCmd: |
             set -euo pipefail
-            test "$(id -un)" = ubuntu
+            whoami
+            test "$(whoami)" = ubuntu
             snakemake --version
             snakemake --workflow-profile workflow/profiles/container --directory .test --cores 2 all preprint_comparison --dry-run
