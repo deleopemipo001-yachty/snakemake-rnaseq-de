@@ -107,5 +107,9 @@ RUN conda clean -afy && \
     rm -rf /opt/workflow-source/.test /tmp/.cache /tmp/.cache-snakemake-user /tmp/conda-env-audit && \
     find /tmp -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + && \
     chmod 1777 /tmp && \
-    chmod -R a+rX /opt/conda-envs && \
-    chmod -R a-w /opt/conda-envs
+    chmod -R u+w,a+rX /opt/conda-envs && \
+    missing_write="$(find /opt/conda-envs \( -type f -o -type d \) ! -perm -u+w -print -quit)" && \
+    if [[ -n "${missing_write}" ]]; then \
+        echo "Conda environment path lacks owner-write permission: ${missing_write}" >&2; \
+        exit 1; \
+    fi

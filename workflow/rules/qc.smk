@@ -93,9 +93,9 @@ rule multiqc:
         mem_mb=2000,
     shell:
         "tmpdir=$(mktemp -d results/multiqc/.multiqc.XXXXXX); "
-        "trap 'rm -rf \"$tmpdir\"' EXIT; "
-        'mkdir -p "$tmpdir/matplotlib" "$tmpdir/cache"; '
-        'export MPLCONFIGDIR="$tmpdir/matplotlib" XDG_CACHE_HOME="$tmpdir/cache"; '
+        'trap \'chmod -R u+w "$tmpdir" 2>/dev/null || true; rm -rf "$tmpdir"\' EXIT; '
+        'mkdir -p "$tmpdir/matplotlib" "$tmpdir/cache" "$tmpdir/tmp"; '
+        'export MPLCONFIGDIR="$tmpdir/matplotlib" XDG_CACHE_HOME="$tmpdir/cache" TMPDIR="$tmpdir/tmp"; '
         'multiqc --no-version-check --replace-names {input.name_map:q} --outdir "$tmpdir" '
         "--filename multiqc_report.html {input.reports:q} > {log:q} 2>&1 && "
         'mv "$tmpdir/multiqc_report.html" {output.report:q}'
