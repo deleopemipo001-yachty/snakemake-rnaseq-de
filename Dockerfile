@@ -8,6 +8,7 @@ LABEL org.opencontainers.image.source="https://github.com/deleopemipo001-yachty/
     org.opencontainers.image.licenses="MIT"
 
 ENV HOME=/tmp
+ENV XDG_CACHE_HOME=/tmp/.cache-snakemake-user
 ENV PATH="/opt/conda/envs/snakemake/bin:/opt/conda/bin:${PATH}"
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -99,4 +100,10 @@ RUN snakemake \
         exit 1; \
     fi
 
-RUN conda clean -afy
+RUN conda clean -afy && \
+    find /opt/workflow-source -type d -name .snakemake -prune -exec rm -rf -- {} + && \
+    rm -rf /opt/workflow-source/.test /tmp/.cache /tmp/.cache-snakemake-user /tmp/conda-env-audit && \
+    find /tmp -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + && \
+    chmod 1777 /tmp && \
+    chmod -R a+rX /opt/conda-envs && \
+    chmod -R a-w /opt/conda-envs
