@@ -6,6 +6,7 @@ on:
     paths:
       - Dockerfile
       - .dockerignore
+      - .devcontainer/**
       - workflow/envs/**
     tags:
       - "v*"
@@ -166,3 +167,43 @@ jobs:
           else
             echo "No .test/logs directory exists."
           fi
+
+  devcontainer-test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the image built by this workflow
+        env:
+          IMAGE: ${{ env.IMAGE_NAME }}:${{ needs.build.outputs.sha_tag }}
+        run: docker pull "$IMAGE"
+
+      - name: Point the devcontainer build at the fresh image
+        env:
+          IMAGE: ${{ env.IMAGE_NAME }}:${{ needs.build.outputs.sha_tag }}
+        run: jq --arg image "$IMAGE" '.image = $image' .devcontainer/devcontainer.json > .devcontainer/devcontainer.ci.json
+
+      - name: Build and test the dev container as ubuntu
+        uses: devcontainers/ci@v0.3
+        with:
+          configFile: .devcontainer/devcontainer.ci.json
+          imageName: ${{ env.IMAGE_NAME }}-devcontainer
+          imageTag: ${{ needs.build.outputs.sha_tag }}
+          push: never
+          runCmd: |
+            set -euo pipefail
+            test "$(id -un)" = ubuntu
+            snakemake --version
+            snakemake --workflow-profile workflow/profiles/container --directory .test --cores 2 all preprint_comparison --dry-run

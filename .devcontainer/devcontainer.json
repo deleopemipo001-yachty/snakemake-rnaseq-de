@@ -3,21 +3,19 @@
   "image": "ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev",
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {
-      "username": "vscode",
-      "userUid": "1000",
-      "userGid": "1000",
+      "username": "ubuntu",
       "installZsh": false,
       "installOhMyZsh": false
     },
     "ghcr.io/devcontainers/features/git:1": {}
   },
-  "containerUser": "vscode",
-  "remoteUser": "vscode",
+  "containerUser": "ubuntu",
+  "remoteUser": "ubuntu",
   "containerEnv": {
-    "HOME": "/home/vscode",
-    "USER": "vscode",
-    "LOGNAME": "vscode",
-    "XDG_CACHE_HOME": "/home/vscode/.cache"
+    "HOME": "/home/ubuntu",
+    "USER": "ubuntu",
+    "LOGNAME": "ubuntu",
+    "XDG_CACHE_HOME": "/home/ubuntu/.cache"
   },
   "hostRequirements": {
     "cpus": 4,
