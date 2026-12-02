@@ -2,30 +2,20 @@
   "name": "snakemake-rnaseq-de",
   "image": "ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev",
   "features": {
-    "ghcr.io/devcontainers/features/common-utils:2": {
-      "username": "ubuntu",
-      "installZsh": false,
-      "installOhMyZsh": false
-    },
     "ghcr.io/devcontainers/features/git:1": {}
   },
   "containerUser": "ubuntu",
   "remoteUser": "ubuntu",
+  "updateRemoteUserUID": true,
   "containerEnv": {
     "HOME": "/home/ubuntu",
     "USER": "ubuntu",
     "LOGNAME": "ubuntu",
     "XDG_CACHE_HOME": "/home/ubuntu/.cache"
   },
-  "hostRequirements": {
-    "cpus": 4,
-    "memory": "16gb",
-    "storage": "32gb"
-  },
+  "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
   "customizations": {
-    "vscode": {
-      "extensions": ["Snakemake.snakemake-lang"]
-    }
+    "vscode": { "extensions": ["Snakemake.snakemake-lang"] }
   },
-  "postCreateCommand": "snakemake --version && snakemake --workflow-profile workflow/profiles/container --directory .test --cores 2 all preprint_comparison --dry-run"
+  "postCreateCommand": "whoami && snakemake --version && snakemake --workflow-profile workflow/profiles/container --directory .test --cores 2 all preprint_comparison --dry-run"
 }

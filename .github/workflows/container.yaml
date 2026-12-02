@@ -197,6 +197,15 @@ jobs:
           DEV_IMAGE: ${{ env.IMAGE_NAME }}:dev
         run: docker tag "$SOURCE_IMAGE" "$DEV_IMAGE"
 
+      - name: Verify the devcontainer uses the existing ubuntu user
+        run: |
+          jq -e '
+            .containerUser == "ubuntu" and
+            .remoteUser == "ubuntu" and
+            .updateRemoteUserUID == true and
+            (.features | has("ghcr.io/devcontainers/features/common-utils:2") | not)
+          ' .devcontainer/devcontainer.json
+
       - name: Build and test the dev container as ubuntu
         uses: devcontainers/ci@v0.3
         with:
