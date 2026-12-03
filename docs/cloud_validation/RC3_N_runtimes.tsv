@@ -1,0 +1,11 @@
+rule	wildcards	start	end	minutes
+download_hisat2_index	-	2026-12-03 16:32:02	NA	NA
+download_gtf	-	2026-12-03 16:32:02	NA	NA
+prefetch_sra	run=SRR10733636	2026-12-03 16:32:02	NA	NA
+check_chrom_names	-	2026-12-03 16:33:47	NA	NA
+validate_sra	run=SRR10733636	2026-12-03 16:33:53	NA	NA
+fasterq_dump	run=SRR10733636	2026-12-03 16:34:03	NA	NA
+fastp	sample=RC3_N	2026-12-03 16:40:23	NA	NA
+align	sample=RC3_N	2026-12-03 16:47:59	NA	NA
+featurecounts_sample	sample=RC3_N	2026-12-03 17:29:07	NA	NA
+strandedness_check	sample=RC3_N	2026-12-03 17:30:31	NA	NA

@@ -1,0 +1,9 @@
+rule	wildcards	start	end	minutes
+prefetch_sra	run=SRR10733637	2026-12-03 18:29:42	NA	NA
+check_chrom_names	-	2026-12-03 18:29:42	NA	NA
+validate_sra	run=SRR10733637	2026-12-03 18:31:56	NA	NA
+fasterq_dump	run=SRR10733637	2026-12-03 18:32:06	NA	NA
+fastp	sample=RC3_T	2026-12-03 18:39:48	NA	NA
+align	sample=RC3_T	2026-12-03 18:46:07	NA	NA
+strandedness_check	sample=RC3_T	2026-12-03 19:28:08	NA	NA
+featurecounts_sample	sample=RC3_T	2026-12-03 19:31:42	NA	NA

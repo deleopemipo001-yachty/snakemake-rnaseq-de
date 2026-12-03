@@ -1,0 +1,14 @@
+metric	value
+column_a	results/bam/RC3_N.bam
+column_b	results/bam/RC3_N.bam
+genes_in_a	78941
+genes_in_b	78941
+genes_compared	78941
+identical_genes	78941
+max_absolute_difference	0
+total_counts_a_all_genes	37015767
+total_counts_b_all_genes	37015767
+total_counts_a_shared_genes	37015767
+total_counts_b_shared_genes	37015767
+genes_only_in_a	0
+genes_only_in_b	0

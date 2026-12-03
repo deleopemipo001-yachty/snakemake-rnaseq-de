@@ -1,0 +1,57 @@
+
+[2026-12-03T16:31:57+00:00]
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   37G  108G  26% /
+4.0K	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/results
+4.0K	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/resources
+METRICS used_bytes=39239450624 results_bytes=4096 resources_bytes=4096
+
+[2026-12-03T16:41:57+00:00]
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   85G   60G  59% /
+1.6G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/results
+4.4G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/resources
+METRICS used_bytes=90530222080 results_bytes=1712553984 resources_bytes=4645548032
+
+[2026-12-03T16:51:57+00:00]
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   55G   90G  38% /
+8.4G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/results
+4.4G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/resources
+METRICS used_bytes=58741813248 results_bytes=9017163776 resources_bytes=4645548032
+
+[2026-12-03T17:01:57+00:00]
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   57G   88G  40% /
+11G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/results
+4.4G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/resources
+METRICS used_bytes=60465348608 results_bytes=10740674560 resources_bytes=4645548032
+
+[2026-12-03T17:11:57+00:00]
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   58G   87G  41% /
+12G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/results
+4.4G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/resources
+METRICS used_bytes=62065422336 results_bytes=12340723712 resources_bytes=4645548032
+
+[2026-12-03T17:21:57+00:00]
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   59G   86G  41% /
+13G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/results
+4.4G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/resources
+METRICS used_bytes=62919454720 results_bytes=13194731520 resources_bytes=4645548032
+
+[2026-12-03T17:31:57+00:00]
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   52G   94G  36% /
+4.7G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/results
+4.4G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/resources
+METRICS used_bytes=54765375488 results_bytes=4948627456 resources_bytes=4645548032
+
+[2026-12-03T17:35:47+00:00]
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   51G   94G  36% /
+4.7G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/results
+4.4G	/home/runner/work/snakemake-rnaseq-de/snakemake-rnaseq-de/resources
+METRICS used_bytes=54673199104 results_bytes=4948635648 resources_bytes=4645548032
+PEAK used_bytes=90530222080 results_bytes=13194731520 resources_bytes=4645548032
