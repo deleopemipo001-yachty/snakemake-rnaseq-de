@@ -1,0 +1,324 @@
+name: Cloud one-sample run
+
+on:
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: Sample to process
+        type: choice
+        options:
+          - RC3_N
+          - RC3_T
+        default: RC3_N
+        required: true
+      probe_only:
+        description: Check runner resources without restoring data or running Snakemake
+        type: boolean
+        default: false
+        required: true
+      min_work_gib:
+        description: Minimum free GiB on the selected work disk
+        type: number
+        default: 110
+        required: true
+      min_total_gib:
+        description: Minimum free GiB across the work disk and Docker data disk
+        type: number
+        default: 140
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  cloud-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Log disk and memory before cleanup
+        run: |
+          df -h
+          free -g
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+          docker system prune -af
+          df -h
+          free -g
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the workflow image
+        run: docker pull ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev
+
+      - name: Probe runner resources and exit
+        if: ${{ inputs.probe_only }}
+        run: |
+          sudo mkdir -p /mnt
+          docker_root="$(docker info --format '{{.DockerRootDir}}')"
+          printf 'Docker data root: %s\n' "$docker_root"
+          df -h / /mnt "$docker_root"
+          nproc
+          free -g
+
+      - uses: actions/checkout@v6
+        if: ${{ !inputs.probe_only }}
+
+      - name: Select the largest available work disk
+        id: storage
+        if: ${{ !inputs.probe_only }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /mnt
+          workspace_available="$(df -B1 --output=avail "$GITHUB_WORKSPACE" | tail -n 1 | tr -d ' ')"
+          mnt_available="$(df -B1 --output=avail /mnt | tail -n 1 | tr -d ' ')"
+          if (( mnt_available > workspace_available )); then
+            workdir="/mnt/cloud-pair-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          else
+            workdir="$GITHUB_WORKSPACE"
+          fi
+          if [[ "$workdir" == /mnt/* ]]; then
+            mkdir -p "$workdir"
+            cp -a "$GITHUB_WORKSPACE/." "$workdir/"
+          fi
+          printf 'Working directory: %s\n' "$workdir"
+          printf 'Available bytes: workspace=%s /mnt=%s\n' "$workspace_available" "$mnt_available"
+          echo "workdir=$workdir" >> "$GITHUB_OUTPUT"
+          df -h "$workdir"
+
+      - name: Check free space before restoring references or reads
+        if: ${{ !inputs.probe_only }}
+        env:
+          WORKDIR: ${{ steps.storage.outputs.workdir }}
+          MIN_WORK_GIB: ${{ inputs.min_work_gib }}
+          MIN_TOTAL_GIB: ${{ inputs.min_total_gib }}
+        run: |
+          set -euo pipefail
+          selected_available="$(df -B1 --output=avail "$WORKDIR" | tail -n 1 | tr -d ' ')"
+          work_device="$(df -P "$WORKDIR" | awk 'END {print $1}')"
+          docker_root="$(docker info --format '{{.DockerRootDir}}')"
+          docker_device="$(df -P "$docker_root" | awk 'END {print $1}')"
+          docker_available="$(df -B1 --output=avail "$docker_root" | tail -n 1 | tr -d ' ')"
+          total_available="$selected_available"
+          if [[ "$work_device" != "$docker_device" ]]; then
+            total_available=$((selected_available + docker_available))
+          fi
+          min_work_bytes="$(awk -v gib="$MIN_WORK_GIB" 'BEGIN {printf "%.0f", gib * 1024 * 1024 * 1024}')"
+          min_total_bytes="$(awk -v gib="$MIN_TOTAL_GIB" 'BEGIN {printf "%.0f", gib * 1024 * 1024 * 1024}')"
+          printf 'Work disk free: %.1f GiB (minimum %s); Docker disk free: %.1f GiB; combined free: %.1f GiB (minimum %s)\n' \
+            "$(awk -v bytes="$selected_available" 'BEGIN {print bytes / 1024 / 1024 / 1024}')" \
+            "$MIN_WORK_GIB" \
+            "$(awk -v bytes="$docker_available" 'BEGIN {print bytes / 1024 / 1024 / 1024}')" \
+            "$(awk -v bytes="$total_available" 'BEGIN {print bytes / 1024 / 1024 / 1024}')" \
+            "$MIN_TOTAL_GIB"
+          if (( selected_available < min_work_bytes || total_available < min_total_bytes )); then
+            mkdir -p "$WORKDIR/results" "$WORKDIR/resources"
+            disk_log="$WORKDIR/disk-usage.log"
+            printf '[capacity preflight %s]\n' "$(date --iso-8601=seconds)" > "$disk_log"
+            df -h "$WORKDIR" "$docker_root" >> "$disk_log"
+            du -sh "$WORKDIR/results" "$WORKDIR/resources" >> "$disk_log" 2>&1 || true
+            echo 'Insufficient free space for the requested work-disk or combined-disk threshold; reads were not downloaded.' >&2
+            exit 1
+          fi
+
+      - name: Read the reference release for the cache key
+        id: reference
+        if: ${{ !inputs.probe_only }}
+        env:
+          WORKDIR: ${{ steps.storage.outputs.workdir }}
+        run: |
+          cd "$WORKDIR"
+          release="$(awk '$1 == "ensembl_release:" { print $2; exit }' config/cloud_pair/config.yaml)"
+          test -n "$release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+      - name: Restore reference download and HISAT2 index
+        id: reference-cache
+        if: ${{ !inputs.probe_only }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ steps.storage.outputs.workdir }}/resources/grch38
+            ${{ steps.storage.outputs.workdir }}/resources/Homo_sapiens.GRCh38.${{ steps.reference.outputs.release }}.gtf.gz
+          key: ${{ runner.os }}-ensembl-${{ steps.reference.outputs.release }}-${{ hashFiles('config/cloud_pair/config.yaml') }}
+
+      - name: Run the selected sample and monitor disk use
+        if: ${{ !inputs.probe_only }}
+        env:
+          WORKDIR: ${{ steps.storage.outputs.workdir }}
+          SAMPLE: ${{ inputs.sample }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$WORKDIR/results" "$WORKDIR/resources"
+          disk_log="$WORKDIR/disk-usage.log"
+          monitor="$RUNNER_TEMP/cloud-disk-monitor.sh"
+          cat > "$monitor" <<'MONITOR'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          workdir="$1"
+          logfile="$2"
+          snapshot() {
+            {
+              printf '\n[%s]\n' "$(date --iso-8601=seconds)"
+              df -h "$workdir"
+              du -sh "$workdir/results" "$workdir/resources" 2>&1 || true
+              used="$(df -B1 --output=used "$workdir" | tail -n 1 | tr -d ' ')"
+              results="$(du -sB1 "$workdir/results" 2>/dev/null | awk 'NR == 1 {print $1}')"
+              resources="$(du -sB1 "$workdir/resources" 2>/dev/null | awk 'NR == 1 {print $1}')"
+              printf 'METRICS used_bytes=%s results_bytes=%s resources_bytes=%s\n' \
+                "${used:-0}" "${results:-0}" "${resources:-0}"
+            } >> "$logfile"
+          }
+          if [[ "${3:-}" == "--once" ]]; then
+            snapshot
+            exit 0
+          fi
+          while true; do
+            snapshot
+            sleep 600
+          done
+          MONITOR
+          chmod +x "$monitor"
+          bash "$monitor" "$WORKDIR" "$disk_log" &
+          monitor_pid=$!
+          stop_monitor() {
+            kill "$monitor_pid" 2>/dev/null || true
+            wait "$monitor_pid" 2>/dev/null || true
+          }
+          trap stop_monitor EXIT
+
+          case "$SAMPLE" in
+            RC3_N|RC3_T) ;;
+            *) echo "Unsupported sample: $SAMPLE" >&2; exit 2 ;;
+          esac
+
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env FASTERQ_DUMP_TMPDIR=/work/data/tmp/fasterq-dump \
+            --volume "$WORKDIR:/work" \
+            --workdir /work \
+            ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev \
+            snakemake --workflow-profile workflow/profiles/container \
+              --configfile config/cloud_pair/config.yaml \
+              --cores 4 \
+              "results/bam/${SAMPLE}.bam" \
+              "results/counts/per_sample/${SAMPLE}.txt" \
+              "results/qc/strandedness/${SAMPLE}.tsv"
+
+          main_log="$(find "$WORKDIR/.snakemake/log" -maxdepth 1 -type f -name '*.snakemake.log' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d ' ' -f 2- || true)"
+          if [[ -n "$main_log" ]]; then
+            printf '%s\n' "$main_log" > "$RUNNER_TEMP/cloud-main-snakemake-log"
+          fi
+
+          # The README targets do not request flagstat, so request that report separately.
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env FASTERQ_DUMP_TMPDIR=/work/data/tmp/fasterq-dump \
+            --volume "$WORKDIR:/work" \
+            --workdir /work \
+            ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev \
+            snakemake --workflow-profile workflow/profiles/container \
+              --configfile config/cloud_pair/config.yaml \
+              --cores 4 \
+              "results/qc/flagstat/${SAMPLE}.flagstat"
+
+      - name: Save the completed reference cache
+        id: cacheable
+        if: ${{ always() && !inputs.probe_only }}
+        env:
+          WORKDIR: ${{ steps.storage.outputs.workdir }}
+          RELEASE: ${{ steps.reference.outputs.release }}
+        run: |
+          if [[ -s "$WORKDIR/resources/Homo_sapiens.GRCh38.${RELEASE}.gtf.gz" ]] && \
+             { [[ -s "$WORKDIR/resources/grch38/genome.1.ht2" ]] || \
+               [[ -s "$WORKDIR/resources/grch38/genome.1.ht2l" ]]; }; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Store the reference download and HISAT2 index
+        if: ${{ always() && !inputs.probe_only && steps.cacheable.outputs.ready == 'true' && steps.reference-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ steps.storage.outputs.workdir }}/resources/grch38
+            ${{ steps.storage.outputs.workdir }}/resources/Homo_sapiens.GRCh38.${{ steps.reference.outputs.release }}.gtf.gz
+          key: ${{ runner.os }}-ensembl-${{ steps.reference.outputs.release }}-${{ hashFiles('config/cloud_pair/config.yaml') }}
+
+      - name: Capture final disk use and runtime report
+        if: ${{ always() && !inputs.probe_only && steps.storage.outputs.workdir != '' }}
+        env:
+          WORKDIR: ${{ steps.storage.outputs.workdir }}
+        run: |
+          set -euo pipefail
+          disk_log="$WORKDIR/disk-usage.log"
+          if [[ -x "$RUNNER_TEMP/cloud-disk-monitor.sh" ]]; then
+            bash "$RUNNER_TEMP/cloud-disk-monitor.sh" "$WORKDIR" "$disk_log" --once
+          else
+            mkdir -p "$WORKDIR/results" "$WORKDIR/resources"
+            printf '\n[final snapshot %s]\n' "$(date --iso-8601=seconds)" >> "$disk_log"
+            df -h "$WORKDIR" >> "$disk_log"
+            du -sh "$WORKDIR/results" "$WORKDIR/resources" >> "$disk_log" 2>&1 || true
+            used="$(df -B1 --output=used "$WORKDIR" | tail -n 1 | tr -d ' ')"
+            results="$(du -sB1 "$WORKDIR/results" 2>/dev/null | awk 'NR == 1 {print $1}')"
+            resources="$(du -sB1 "$WORKDIR/resources" 2>/dev/null | awk 'NR == 1 {print $1}')"
+            printf 'METRICS used_bytes=%s results_bytes=%s resources_bytes=%s\n' \
+              "${used:-0}" "${results:-0}" "${resources:-0}" >> "$disk_log"
+          fi
+          awk '
+            /^METRICS / {
+              for (i = 2; i <= NF; i++) {
+                split($i, pair, "=")
+                if (pair[1] == "used_bytes" && pair[2] > fs) fs = pair[2]
+                if (pair[1] == "results_bytes" && pair[2] > results) results = pair[2]
+                if (pair[1] == "resources_bytes" && pair[2] > resources) resources = pair[2]
+              }
+            }
+            END {
+              printf "PEAK used_bytes=%s results_bytes=%s resources_bytes=%s\n", fs, results, resources
+            }
+          ' "$disk_log" >> "$disk_log"
+
+          mkdir -p "$WORKDIR/results/runtimes"
+          runtime_output="$WORKDIR/results/runtimes/snakemake.tsv"
+          latest_log=""
+          if [[ -s "$RUNNER_TEMP/cloud-main-snakemake-log" ]]; then
+            latest_log="$(cat "$RUNNER_TEMP/cloud-main-snakemake-log")"
+          fi
+          if [[ -z "$latest_log" ]]; then
+            latest_log="$(find "$WORKDIR/.snakemake/log" -maxdepth 1 -type f -name '*.snakemake.log' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d ' ' -f 2- || true)"
+          fi
+          if [[ -n "$latest_log" ]] && \
+             python3 "$WORKDIR/workflow/scripts/report_runtimes.py" "$latest_log" > "$runtime_output"; then
+            :
+          else
+            printf 'rule\twildcards\tstart\tend\tminutes\n' > "$runtime_output"
+          fi
+
+      - name: Upload sample reports and run logs
+        if: ${{ always() && !inputs.probe_only && steps.storage.outputs.workdir != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-run-${{ inputs.sample }}-${{ github.run_id }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          path: |
+            ${{ steps.storage.outputs.workdir }}/results/counts/per_sample/${{ inputs.sample }}.txt
+            ${{ steps.storage.outputs.workdir }}/results/counts/per_sample/${{ inputs.sample }}.txt.summary
+            ${{ steps.storage.outputs.workdir }}/results/qc/strandedness/${{ inputs.sample }}.tsv
+            ${{ steps.storage.outputs.workdir }}/logs/hisat2/${{ inputs.sample }}.summary.txt
+            ${{ steps.storage.outputs.workdir }}/results/fastp/${{ inputs.sample }}.json
+            ${{ steps.storage.outputs.workdir }}/results/qc/flagstat/${{ inputs.sample }}.flagstat
+            ${{ steps.storage.outputs.workdir }}/.snakemake/log/*.snakemake.log
+            ${{ steps.storage.outputs.workdir }}/disk-usage.log
+            ${{ steps.storage.outputs.workdir }}/results/runtimes/snakemake.tsv

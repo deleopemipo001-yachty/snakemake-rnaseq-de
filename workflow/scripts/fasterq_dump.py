@@ -1,3 +1,4 @@
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -7,7 +8,9 @@ output_r1 = Path(snakemake.output.r1)
 output_r2 = Path(snakemake.output.r2)
 output_dir = output_r1.parent
 output_dir.mkdir(parents=True, exist_ok=True)
-temp_root = Path("data/tmp/fasterq-dump")
+temp_root = Path(
+    os.environ.get("FASTERQ_DUMP_TMPDIR", "data/tmp/fasterq-dump")
+)
 temp_root.mkdir(parents=True, exist_ok=True)
 
 # Remove incomplete files from a prior failed conversion before regenerating them.
