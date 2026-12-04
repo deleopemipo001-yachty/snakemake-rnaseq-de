@@ -8,12 +8,18 @@ LABEL org.opencontainers.image.source="https://github.com/deleopemipo001-yachty/
     org.opencontainers.image.licenses="MIT"
 
 ENV HOME=/tmp
+ENV TZ=UTC
 ENV USER=snakemake
 ENV LOGNAME=snakemake
 ENV XDG_CACHE_HOME=/tmp/.cache-snakemake-user
 ENV PATH="/opt/conda/envs/snakemake/bin:/opt/conda/bin:${PATH}"
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+RUN apt-get update && \
+    apt-get install --yes --no-install-recommends tzdata && \
+    ln -snf /usr/share/zoneinfo/Etc/UTC /etc/localtime && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/workflow-source
 

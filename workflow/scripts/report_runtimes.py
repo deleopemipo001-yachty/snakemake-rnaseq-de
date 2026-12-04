@@ -15,7 +15,7 @@ TIMESTAMP_LINE = re.compile(r"^\[([^\]]+)\]\s*$")
 RULE_LINE = re.compile(r"^(?:local)?rule\s+([^:]+):\s*$")
 JOB_ID_LINE = re.compile(r"^\s*jobid:\s*(\d+)\s*$")
 WILDCARDS_LINE = re.compile(r"^\s*wildcards:\s*(.*?)\s*$")
-FINISHED_LINE = re.compile(r"^Finished job\s+(\d+)\.")
+FINISHED_LINE = re.compile(r"^Finished job(?:id)?\s*:?\s*(\d+)(?:\.|\s|$)")
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 TIMESTAMP_FORMATS = (
     "%a %b %d %H:%M:%S %Y",
@@ -63,6 +63,8 @@ def parse_log(path: Path) -> list[Job]:
         nonlocal unnamed_job_number
         if event is None:
             return
+        # A Snakemake timestamp block may contain both the job description and
+        # its completion line, so register the job before applying completion.
         if event.rule is not None:
             unnamed_job_number += 1
             job_id = event.job_id or f"unnamed-{unnamed_job_number}"

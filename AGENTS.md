@@ -67,3 +67,10 @@ or more than 10000 mem_mb for any rule.
 - Write sessionInfo() to the results folder.
 - Read all thresholds from config; never hard-code them.
 - Save every figure as both PNG (300 dpi) and PDF.
+
+## Phase 8 rules
+1. Changes to `workflow/envs/` or the Dockerfile require an image rebuild through `container.yaml` CI. Never build or push images locally.
+2. The dev container uses the image’s existing `ubuntu` user (UID 1000). Never add `common-utils` or create users.
+3. CI tests the real `.devcontainer/devcontainer.json`; never make copies of it.
+4. `cloud-run.yaml` is manual-only (`workflow_dispatch`). Never add push triggers.
+5. Cloud vs laptop validation lives in `docs/cloud_validation/`.

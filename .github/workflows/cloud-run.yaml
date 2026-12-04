@@ -19,12 +19,12 @@ on:
       min_work_gib:
         description: Minimum free GiB on the selected work disk
         type: number
-        default: 110
+        default: 80
         required: true
       min_total_gib:
         description: Minimum free GiB across the work disk and Docker data disk
         type: number
-        default: 140
+        default: 80
         required: true
 
 permissions:
@@ -49,7 +49,7 @@ jobs:
           free -g
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -68,7 +68,7 @@ jobs:
           nproc
           free -g
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         if: ${{ !inputs.probe_only }}
 
       - name: Select the largest available work disk
@@ -143,7 +143,7 @@ jobs:
       - name: Restore reference download and HISAT2 index
         id: reference-cache
         if: ${{ !inputs.probe_only }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ${{ steps.storage.outputs.workdir }}/resources/grch38
@@ -248,7 +248,7 @@ jobs:
 
       - name: Store the reference download and HISAT2 index
         if: ${{ always() && !inputs.probe_only && steps.cacheable.outputs.ready == 'true' && steps.reference-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ${{ steps.storage.outputs.workdir }}/resources/grch38
@@ -307,7 +307,7 @@ jobs:
 
       - name: Upload sample reports and run logs
         if: ${{ always() && !inputs.probe_only && steps.storage.outputs.workdir != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cloud-run-${{ inputs.sample }}-${{ github.run_id }}
           if-no-files-found: warn
