@@ -1,0 +1,21 @@
+# doi: added after Zenodo release
+cff-version: 1.2.0
+message: If you use this software, please cite it using the metadata from this file.
+type: software
+title: "snakemake-rnaseq-de: a reproducible, container-based RNA-seq differential expression workflow"
+authors:
+  - given-names: "Abdul-Waliyy. O"
+    family-names: Ayandiran
+    orcid: https://orcid.org/0009-0008-1530-1726
+version: 0.9.0
+date-released: 2026-12-04
+license: MIT
+repository-code: https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de
+keywords:
+  - snakemake
+  - RNA-seq
+  - differential expression
+  - DESeq2
+  - reproducibility
+  - colorectal cancer
+  - docker
