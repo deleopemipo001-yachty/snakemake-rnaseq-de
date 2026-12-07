@@ -6,7 +6,7 @@
 [![Container](https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/actions/workflows/container.yaml/badge.svg)](https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/actions/workflows/container.yaml)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/deleopemipo001-yachty/snakemake-rnaseq-de?quickstart=1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-<!-- DOI badge: added after the Zenodo release -->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24948921.svg)](https://doi.org/10.5281/zenodo.24948921)
 
 **snakemake-rnaseq-de** is a reproducible Snakemake workflow that takes paired-end bulk RNA-seq data from raw SRA accessions to differential expression and pathway enrichment. It downloads and validates reads with the SRA Toolkit, trims them with fastp, aligns them to GRCh38 (Ensembl 116) with HISAT2, counts reads per gene with featureCounts, tests for differential expression with DESeq2 (paired design, apeglm shrinkage) and runs over-representation analysis against MSigDB KEGG and Hallmark gene sets, with quality control (QC) summarised in MultiQC. On six paired tumour/normal colorectal cancer samples from GEO series GSE142279 (RC1–RC6), it identified 3,906 differentially expressed genes (DEGs) and reproduced a published FPKM/limma analysis of the same samples, recovering 96.7% of its DEGs with 100% agreement in direction. Every step runs in pinned conda environments, packaged in a public container image tested under Docker and Apptainer, and continuous integration (CI) runs the full workflow on a real mini dataset with a built-in biology check on every change. Reprocessing one tumour/normal pair from raw data on a cloud runner gave gene counts identical to the local run for all 78,941 genes. The workflow runs on a 16 GB laptop, a cloud machine or an HPC cluster.
 
@@ -100,8 +100,8 @@ snakemake --workflow-profile workflow/profiles/container --directory .test --cor
 From the repository root:
 
 ```bash
-docker pull ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev \
+docker pull ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:1.0.0
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:1.0.0 \
   snakemake --workflow-profile workflow/profiles/container --directory .test --cores 2 all preprint_comparison
 ```
 <!-- source: `.github/workflows/container.yaml` (docker-test job) -->
@@ -112,7 +112,7 @@ From the repository root:
 
 ```bash
 apptainer exec --bind "$PWD:/work" --pwd /work \
-  docker://ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev \
+  docker://ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:1.0.0 \
   snakemake --workflow-profile workflow/profiles/container --directory .test --cores 2 all preprint_comparison
 ```
 <!-- source: `.github/workflows/container.yaml` (apptainer-test job) -->
@@ -288,7 +288,7 @@ Median minutes per sample (laptop: 12 samples; cloud: 2 samples):
 
 ## Citation
 
-If you use this workflow, please cite it using the metadata in [CITATION.cff](CITATION.cff) (GitHub's **Cite this repository** button), and cite the tools listed in [docs/software.md](docs/software.md).
+If you use this workflow, please cite it using the metadata in [CITATION.cff](CITATION.cff) (GitHub's **Cite this repository** button) or the Zenodo DOI [10.5281/zenodo.24948921](https://doi.org/10.5281/zenodo.24948921), which always points to the latest release, and cite the tools listed in [docs/software.md](docs/software.md).
 
 ## License
 

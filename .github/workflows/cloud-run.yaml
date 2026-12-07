@@ -56,7 +56,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull the workflow image
-        run: docker pull ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev
+        run: docker pull ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:1.0.0
 
       - name: Probe runner resources and exit
         if: ${{ inputs.probe_only }}
@@ -206,7 +206,7 @@ jobs:
             --env FASTERQ_DUMP_TMPDIR=/work/data/tmp/fasterq-dump \
             --volume "$WORKDIR:/work" \
             --workdir /work \
-            ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev \
+            ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:1.0.0 \
             snakemake --workflow-profile workflow/profiles/container \
               --configfile config/cloud_pair/config.yaml \
               --cores 4 \
@@ -225,7 +225,7 @@ jobs:
             --env FASTERQ_DUMP_TMPDIR=/work/data/tmp/fasterq-dump \
             --volume "$WORKDIR:/work" \
             --workdir /work \
-            ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev \
+            ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:1.0.0 \
             snakemake --workflow-profile workflow/profiles/container \
               --configfile config/cloud_pair/config.yaml \
               --cores 4 \

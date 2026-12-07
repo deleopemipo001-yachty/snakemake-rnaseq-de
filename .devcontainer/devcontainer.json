@@ -1,6 +1,6 @@
 {
   "name": "snakemake-rnaseq-de",
-  "image": "ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:dev",
+  "image": "ghcr.io/deleopemipo001-yachty/snakemake-rnaseq-de:1.0.0",
   "features": {
     "ghcr.io/devcontainers/features/git:1": {}
   },

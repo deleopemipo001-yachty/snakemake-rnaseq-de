@@ -195,7 +195,7 @@ jobs:
       - name: Tag the fresh image for the devcontainer config
         env:
           SOURCE_IMAGE: ${{ env.IMAGE_NAME }}:${{ needs.build.outputs.sha_tag }}
-          DEV_IMAGE: ${{ env.IMAGE_NAME }}:dev
+          DEV_IMAGE: ${{ env.IMAGE_NAME }}:1.0.0 # must match the image in .devcontainer/devcontainer.json
         run: docker tag "$SOURCE_IMAGE" "$DEV_IMAGE"
 
       - name: Verify the devcontainer uses the existing ubuntu user
