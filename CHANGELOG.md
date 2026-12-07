@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/compare/v0.9.0...v1.0.0) (2026-12-07)
+
+
+### Miscellaneous Chores
+
+* release 1.0.0 ([2697f77](https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/commit/2697f77bd561904d1ce1b0c8ca6d607cc7239230))
+
 ## 0.9.0 (2026-12-04)
 
 
